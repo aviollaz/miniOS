@@ -9,6 +9,45 @@ Built for the System Programming workshop of *Arquitectura y Organización de
 Computadoras* (Computer Science, University of Buenos Aires), on top of the course's
 starter skeleton.
 
+<p align="center">
+  <img src="docs/minios.gif" width="720" alt="miniOS running in QEMU: three Matrix tasks and a Game of Life task, each in its own quadrant">
+  <br><sub>Running in QEMU. Each quadrant is a separate ring-3 task with its own page directory; the
+  scheduler switches between them on every timer tick ("Corriendo" marks the task on the CPU, "Ticks" is the timer count).</sub>
+</p>
+
+## Boot sequence
+
+```mermaid
+flowchart LR
+    A[BIOS loads<br/>bootloader] --> B[kernel.asm<br/>real mode, 16-bit]
+    B --> C[Enable A20<br/>load GDT]
+    C --> D[Protected mode<br/>32-bit]
+    D --> F[Paging on<br/>kernel identity-mapped]
+    F --> G[TSS, scheduler, tasks<br/>page directory per task]
+    G --> E[IDT + PIC remap<br/>exceptions, timer, keyboard]
+    E --> H[Enable interrupts<br/>jump to idle task]
+    H --> I((Scheduler<br/>on every tick))
+    I --> T1[Task 1] & T2[Task 2] & T3[Task 3] & T4[Task 4]
+```
+
+### Privilege and memory layout
+
+```mermaid
+flowchart TB
+    subgraph R3["Ring 3 · user tasks"]
+        T["Task code + stack<br/>(own page directory)"]
+        S["Shared area<br/>mapped on first access (page fault)"]
+    end
+    subgraph R0["Ring 0 · kernel"]
+        K["Kernel code/data<br/>identity-mapped in every directory"]
+        V["Video memory"]
+    end
+    T -- "int 88 (draw syscall)" --> K
+    K --> V
+    T -. "#PF on first touch" .-> K
+    K -. "maps page" .-> S
+```
+
 ## What it does
 
 - **Boot and mode switch.** `kernel.asm` enables the A20 line, loads a GDT and jumps
@@ -54,3 +93,11 @@ make gdb
 This builds the kernel and tasks, writes them to a floppy image, starts QEMU paused
 and attaches GDB to it. Type `continue` (or `c`) in GDB to boot. To rebuild only the
 image without running it, use `make image`.
+
+To boot it straight away, without the debugger:
+
+```bash
+cd src
+make image
+qemu-system-i386 -drive format=raw,if=floppy,file=diskette.img
+```
