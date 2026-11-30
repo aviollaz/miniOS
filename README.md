@@ -1,6 +1,6 @@
 # miniOS
 
-A small 32-bit x86 operating system written from scratch in C and assembly: a
+A small 32-bit x86 operating system in C and assembly: a
 bootloader-loaded kernel that switches from real mode to protected mode, sets up
 segmentation, interrupts and paging, and runs **four user tasks concurrently** with a
 preemptive scheduler.
@@ -67,6 +67,24 @@ flowchart TB
 - **User tasks.** The default build runs three instances of a "Matrix" rain animation
   and one Game of Life, side by side. Pong, Snake and a typing test are also in
   `src/tareas/` and can be swapped in from the `Makefile` (`TASKA`/`TASKB`).
+
+## What I wrote and what came with the course
+
+The course hands out a skeleton: the build, the bootloader, headers with the hardware
+structures, helpers, and files where some functions are only declared, with `COMPLETAR`
+comments ("complete this") saying what each one must do. Some of them are still in the
+code, next to what I wrote.
+
+| Part | Course skeleton | My work |
+|---|---|---|
+| Boot (`kernel.asm`) | Step-by-step comments, A20 routines (`a20.asm`), print macros | The real-to-protected mode switch, segment registers, kernel stack, initialization order, and reprogramming the PIT to change the timer frequency |
+| GDT (`gdt.c`) | Descriptor struct and null descriptor | Ring 0 and ring 3 code/data descriptors |
+| Interrupts (`idt.c`, `idt.h`, `pic.c`) | Entry macros to complete, exception names | IDT gates for exceptions, timer, keyboard and the two syscalls (ring 3 for those), and the PIC remap (`pic_reset`, `pic_enable`) |
+| Paging (`mmu.c`) | Function signatures and their specifications | All of it: kernel identity mapping, `mmu_map_page`/`unmap`, `copy_page`, a page directory per task, and the on-demand page-fault handler |
+| Tasks (`tss.c`) | TSS structure and table | TSS descriptors in the GDT and each user task's TSS, with its own address space and ring 0 stack |
+| Interrupt handlers (`isr.asm`) | Macros and the register dump for exceptions | The timer handler (acknowledge the PIC, ask the scheduler, switch tasks through their TSS), the page-fault handler and the syscalls |
+| Scheduler, screen, keyboard (`sched.c`, `tasks.c`, `screen.c`, `keyboard_input.c`) | Provided | |
+| User tasks (`tareas/`) | Runtime (`task_lib.h`, `syscall.h`) and the other example tasks | The Matrix rain task (`taskMatrix.c`) |
 
 ## Project layout
 
